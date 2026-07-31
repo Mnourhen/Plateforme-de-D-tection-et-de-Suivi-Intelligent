@@ -24,7 +24,7 @@
 
 ## Architecture du système
 
-![Architecture du système](images/architecture.png)
+![Architecture du système](interface_robot/images/architecture.png)
 ## 🛠️ Technologies utilisées
 
 - Python
