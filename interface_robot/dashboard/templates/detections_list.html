@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strathmore Robotics - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+    /* ===== CSS VARIABLES (cœur du système) ===== */
+    :root {
+        --bg-main:    #0b0e14;
+        --bg-card:    #11151e;
+        --bg-surface: #161b26;
+        --bg-header:  #0b0e14cc;
+        --border:     #1f2937;
+        --text-main:  #e2e8f0;
+        --text-muted: #6b7280;
+        --input-placeholder: #4b5563;
+    }
+
+    body.light-mode {
+        --bg-main:    #f0f4f8;
+        --bg-card:    #ffffff;
+        --bg-surface: #f1f5f9;
+        --bg-header:  #ffffffcc;
+        --border:     #e2e8f0;
+        --text-main:  #1a202c;
+        --text-muted: #64748b;
+        --input-placeholder: #94a3b8;
+    }
+
+    body {
+        background-color: var(--bg-main);
+        color: var(--text-main);
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* Header */
+    header {
+        background-color: var(--bg-header) !important;
+        border-color: var(--border) !important;
+        backdrop-filter: blur(12px);
+    }
+
+    /* Barre de recherche */
+    .search-bar {
+        background-color: var(--bg-surface) !important;
+        border-color: var(--border) !important;
+    }
+    .search-bar input {
+        color: var(--text-main) !important;
+    }
+    .search-bar input::placeholder {
+        color: var(--input-placeholder) !important;
+    }
+    input[type="date"] {
+        color: var(--text-muted) !important;
+    }
+
+    /* Colonnes Kanban */
+    .kanban-col {
+        background-color: var(--bg-card) !important;
+        border-color: var(--border) !important;
+    }
+    .kanban-col h2 {
+        color: var(--text-main) !important;
+    }
+    .kanban-col .col-divider {
+        border-color: var(--border) !important;
+    }
+
+    /* Cartes */
+    .detection-card {
+        background-color: var(--bg-surface) !important;
+        border-color: var(--border) !important;
+    }
+
+    /* Textes */
+    .text-muted { color: var(--text-muted) !important; }
+
+    /* Barre de progression fond */
+    .progress-track {
+        background-color: var(--border) !important;
+    }
+
+    /* Scrollbars */
+    .custom-scrollbar::-webkit-scrollbar { height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: var(--bg-card); border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+    .custom-scrollbar-vertical::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar-vertical::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar-vertical::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    .custom-scrollbar-vertical::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+
+    /* Bouton toggle */
+    #theme-toggle {
+        border-color: var(--border);
+        color: var(--text-main);
+        background: var(--bg-surface);
+    }
+
+    /* Image placeholder */
+    .img-placeholder {
+        background-color: var(--border) !important;
+        color: var(--text-muted) !important;
+    }
+</style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <header class="sticky top-0 z-50 w-full flex-shrink-0 border-b border-gray-800 bg-[#0b0e14]/80 backdrop-blur-md">
+        <div class="max-w-[1600px] mx-auto h-16 flex items-center justify-between px-6 gap-8">
+            
+            <div class="flex-shrink-0">
+                <h2 class="flex flex-col">
+                    <span class="text-sm font-bold text-white tracking-tight">
+                        GESTION DES <span class="text-cyan-400">IMMOBILISATIONS</span>
+                    </span>
+                    <span class="text-[10px] text-gray-500 uppercase tracking-[0.2em] leading-none mt-1">Analyse et historique des objets détectés</span>
+                </h2>
+            </div>
+
+<form method="GET" class="search-bar hidden lg:flex items-center flex-1 max-w-2xl rounded-xl p-1 gap-2 border">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                    <input type="text" name="q" placeholder="Rechercher un objet..." 
+                        value="{{ request.GET.q }}"
+                        class="w-full bg-transparent pl-9 pr-4 py-1.5 text-sm text-gray-200 focus:outline-none placeholder:text-gray-600">
+                </div>
+
+                <div class="h-6 w-[1px] bg-gray-800"></div>
+
+                <div class="flex items-center gap-2 px-2">
+                    <input type="date" name="date_from" value="{{ request.GET.date_from }}"
+                        class="bg-transparent text-xs text-gray-400 focus:text-cyan-400 outline-none cursor-pointer">
+                    <span class="text-gray-700">|</span>
+                    <input type="date" name="date_to" value="{{ request.GET.date_to }}"
+                        class="bg-transparent text-xs text-gray-400 focus:text-cyan-400 outline-none cursor-pointer">
+                </div>
+
+                <button type="submit" class="bg-cyan-500 hover:bg-cyan-400 text-black px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2">
+                    <i class="fas fa-filter text-[10px]"></i>
+                    Filtrer
+                </button>
+            </form>
+
+            <div class="flex items-center gap-6">
+              <!-- Bouton Dark/Light Mode -->
+<button id="theme-toggle" onclick="toggleTheme()"
+    class="flex items-center gap-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border border-gray-700 hover:border-cyan-400 transition">
+    <i class="fas fa-sun" id="theme-icon"></i>
+    <span id="theme-label">Mode Clair</span>
+</button>
+
+                <div class="flex items-center gap-6">
+                    <a href="/" class="flex flex-col items-center group transition-all" title="Accueil">
+                        <div class="p-2 rounded-lg group-hover:bg-cyan-500/10 transition-colors">
+                            <i class="fas fa-home text-gray-400 group-hover:text-cyan-400 text-lg"></i>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:hidden p-4 bg-[#0b0e14] border-t border-gray-800">
+            <form method="GET" class="flex flex-col gap-3">
+                <input type="text" name="q" placeholder="Rechercher..." value="{{ request.GET.q }}" class="w-full bg-[#161b26] border border-gray-700 rounded-lg px-4 py-2 text-sm text-white">
+                <div class="flex gap-2">
+                    <input type="date" name="date_from" value="{{ request.GET.date_from }}" class="flex-1 bg-[#161b26] border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-400">
+                    <input type="date" name="date_to" value="{{ request.GET.date_to }}" class="flex-1 bg-[#161b26] border border-gray-700 rounded-lg px-3 py-2 text-xs text-gray-400">
+                </div>
+                <button type="submit" class="w-full bg-cyan-500 text-black font-bold py-2 rounded-lg text-sm">Filtrer</button>
+            </form>
+        </div>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="fixed top-20 right-5 z-[100] bg-green-500 text-white px-4 py-2 rounded shadow-lg animate-bounce">
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <main class="flex-1 p-6 md:p-10 max-w-[1600px] mx-auto w-full flex flex-col min-h-0 overflow-hidden">
+
+
+        <div class="flex flex-1 gap-6 overflow-x-auto pb-4 items-start custom-scrollbar min-h-0">
+
+            {% for class_name, items in grouped_detections.items %}
+<div class="kanban-col w-80 h-full flex-shrink-0 rounded-2xl p-4 flex flex-col min-h-0 border">
+                
+<div class="col-divider flex items-center justify-between mb-4 pb-3 border-b flex-shrink-0">
+                    <div class="flex items-center gap-2 truncate">
+                        <div class="w-1.5 h-5 bg-cyan-500 rounded-full flex-shrink-0"></div>
+                        <h2 class="text-sm font-bold text-white tracking-wide uppercase truncate">
+                            {{ class_name }}
+                        </h2>
+                    </div>
+                    <span class="text-[11px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2 py-0.5 rounded-full flex-shrink-0">
+                        {{ items|length }}
+                    </span>
+                </div>
+
+                <div class="flex-1 flex flex-col gap-4 overflow-y-auto pr-1 custom-scrollbar-vertical min-h-0">
+                    
+                    {% for d in items %}
+<div class="detection-card w-full rounded-xl overflow-hidden shadow-md hover:border-cyan-500/30 transition-all duration-300 border flex-shrink-0">
+                        
+                        <div class="relative">
+                            {% if d.image %}
+                                <img src="{{ d.image.url }}" class="w-full h-32 object-cover" alt="Détection">
+                            {% else %}
+<div class="img-placeholder w-full h-32 flex items-center justify-center text-xs">Pas d'image</div>
+                            {% endif %}
+                            
+                            <span class="absolute bottom-2 left-2 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-lg bg-cyan-900/90 text-cyan-300 border border-cyan-500/30 uppercase tracking-wider">
+                                <i class="fas fa-map-marker-alt text-[8px] mr-1"></i> {{ d.position }}
+                            </span>
+                        </div>
+
+                        <div class="p-3">
+                            <div class="flex justify-between items-center mb-1">
+                                <p class="text-[11px] font-mono text-cyan-400">#{{ d.serial_number }}</p>
+                                <p class="text-[10px] text-gray-400 flex items-center gap-1">
+                                    <i class="far fa-clock"></i> {{ d.created_at|date:"d M - H:i" }}
+                                </p>
+                            </div>
+
+                            <div class="space-y-1 pt-1">
+                                <div class="flex justify-between text-[9px] text-gray-400">
+                                    <span>Confiance</span>
+                                    <span>{{ d.confidence|floatformat:2 }}</span>
+                                </div>
+                                <div class="progress-track w-full h-1 rounded-full overflow-hidden">
+                                    <div class="h-full transition-all duration-500 
+                                        {% if d.conf_percent >= 70 %}
+                                            bg-green-500
+                                        {% elif d.conf_percent >= 40 %}
+                                            bg-yellow-400
+                                        {% else %}
+                                            bg-red-500
+                                        {% endif %}" style="width: {{ d.conf_percent|floatformat:0 }}%">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    {% empty %}
+                    <div class="h-full flex flex-col items-center justify-center py-12 px-4 border border-dashed border-gray-800 rounded-xl bg-gray-900/20 text-center">
+                        <i class="fas fa-ban text-gray-700 text-xl mb-2"></i>
+                        <p class="text-[11px] text-gray-500 font-medium">Aucune détection</p>
+                    </div>
+                    {% endfor %}
+
+                </div>
+            </div>
+            {% endfor %}
+
+        </div>
+    </main>
+<script>function toggleTheme() {
+    const body = document.body;
+    const isLight = body.classList.toggle('light-mode');
+    
+    document.getElementById('theme-icon').className = isLight ? 'fas fa-moon' : 'fas fa-sun';
+    document.getElementById('theme-label').textContent = isLight ? 'Mode Sombre' : 'Mode Clair';
+    
+    // Sauvegarde la préférence
+    localStorage.setItem('theme', isLight ? 'light' : 'dark');
+}
+
+// Restaure le thème au chargement
+(function() {
+    if (localStorage.getItem('theme') === 'light') {
+        document.body.classList.add('light-mode');
+        document.getElementById('theme-icon').className = 'fas fa-moon';
+        document.getElementById('theme-label').textContent = 'Mode Sombre';
+    }
+})();</script>
+</body>
+</html>

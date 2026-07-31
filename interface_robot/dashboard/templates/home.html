@@ -1,0 +1,741 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strathmore Robotics - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0b0e14; color: #e2e8f0; font-family: 'Inter', sans-serif; overflow: hidden; }
+        body.light-mode {
+            background-color: #f0f4f8;
+            color: #1a202c;
+        }
+        body.light-mode .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #cbd5e0;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+        }
+        body.light-mode aside {
+            background-color: #ffffff;
+            border-color: #e2e8f0;
+        }
+        body.light-mode header {
+            border-color: #e2e8f0;
+        }
+        body.light-mode .sidebar-item-active {
+            background: rgba(59, 130, 246, 0.1);
+            border-left-color: #3b82f6;
+            color: #1d4ed8;
+        }
+        body.light-mode .bg-\[#161b26\] {
+            background-color: #f1f5f9 !important;
+        }
+        .glass-card { background: rgba(26, 31, 44, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; }
+        .sidebar-item-active { background: rgba(6, 182, 212, 0.1); border-left: 4px solid #06b6d4; color: #06b6d4; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex h-screen">
+
+    <aside class="w-60 bg-[#11141d] flex flex-col border-r border-gray-800 shrink-0">
+        
+        <nav class="mt-6 flex-1 px-4 space-y-1">
+            <div class="sidebar-item-active p-3 rounded-lg flex items-center gap-3 cursor-pointer text-sm">
+                <i class="fas fa-th-large"></i> Tableau de bord
+            </div>
+            {% if user.is_authenticated %}
+            <div class="text-gray-400 p-3 hover:bg-gray-800 rounded-lg flex items-center gap-3 cursor-pointer text-sm transition">
+                <button type="button" onclick="handleButtonClick('ffff.html')"> <i class="fas fa-robot"></i> État du Robot</button>
+            </div>
+            <div class="text-gray-400 p-3 hover:bg-gray-800 rounded-lg flex items-center gap-3 cursor-pointer text-sm transition">
+                <button type="button" onclick="handleButtonClick('ffff.html')"> <i class="fas fa-history"></i> Historique </button>
+            </div>
+            {% else %}
+            <a href="{% url 'login' %}">
+                <div class="text-gray-400 p-3 hover:bg-gray-800 rounded-lg flex items-center gap-3 cursor-pointer text-sm transition">
+                    <i class="fas fa-robot"></i> État du Robot
+                </div>
+                <div class="text-gray-400 p-3 hover:bg-gray-800 rounded-lg flex items-center gap-3 cursor-pointer text-sm transition">
+                    <i class="fas fa-history"></i> Historique 
+                </div>
+            </a>
+            {% endif %}           
+        </nav>
+        <div class="p-4 border-t border-gray-800 flex items-center gap-3">
+            {% if user.is_authenticated %}
+                <div class="w-8 h-8 bg-cyan-600 rounded-full flex items-center justify-center text-xs font-bold text-white uppercase">
+                    {{ user.username|first }}
+                </div>
+                <div class="overflow-hidden">
+                    <p class="text-[10px] font-bold truncate">{{ user.username }}</p>
+                    <a href="{% url 'logout' %}" class="text-[9px] text-red-500 hover:underline">Déconnexion</a>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="text-xs bg-cyan-500 text-black px-4 py-1.5 rounded-lg font-bold">Connexion</a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0">
+        <header class="h-12 border-b border-gray-800 flex items-center justify-between px-5 shrink-0">
+            <h2 class="text-sm font-semibold">Système Intelligent de <span class="text-cyan-400 font-bold uppercase tracking-tight text-base">Gestion des Immobilisations</span></h2>
+            <div class="flex items-center gap-5 text-gray-400 text-sm">
+                <button id="theme-toggle" type="button" onclick="toggleTheme()"
+                    class="flex items-center gap-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border border-gray-700 hover:border-cyan-400 transition">
+                    <i class="fas fa-sun" id="theme-icon"></i>
+                    <span id="theme-label">Mode Clair</span>
+                </button>
+                <i class="far fa-envelope cursor-pointer hover:text-white"></i>
+                <i class="far fa-bell cursor-pointer hover:text-white"></i>
+                <i class="fas fa-cog cursor-pointer hover:text-white"></i>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'register' %}">
+                        <img src="https://ui-avatars.com/api/?name=Admin" class="w-8 h-8 rounded-full border border-gray-700" alt="Avatar">
+                    </a>
+                {% endif %}
+            </div>
+        </header>
+
+        {% if messages %}
+          {% for message in messages %}
+          <div class="fixed top-5 right-5 bg-green-500 text-white px-4 py-2 rounded shadow-lg z-50">
+              {{ message }}
+          </div>
+          {% endfor %}
+        {% endif %}
+
+        <div class="p-6 grid grid-cols-12 gap-5 h-[calc(100vh-3.5rem)] overflow-hidden">            
+            
+            <div class="col-span-3 space-y-3 flex flex-col h-full">
+                <div class="glass-card overflow-hidden relative h-72 shadow-2xl shrink-0">
+                    <img id="video-stream" src="" class="absolute inset-0 w-full h-full object-contain bg-black" />
+                    <div class="absolute top-3 left-3 bg-black/60 px-2 py-1 rounded text-[10px] flex items-center gap-2 border border-red-500/30">
+                        <span class="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span> YOLO Live Stream
+                    </div>
+                </div>                
+                
+                <div class="glass-card p-4 space-y-3" id="card-rpi">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] text-gray-500 font-bold uppercase">Agent IA</span>
+                        <button id="btn-rpi" type="button" class="text-[9px] bg-blue-900/40 px-3 py-1 rounded-md border border-blue-500/30 font-bold uppercase transition">
+                            Connect
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
+                            <i class="fas fa-microchip text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm leading-none">YOLOv8
+                                <span id="status-rpi" class="text-[9px] font-normal ml-2 text-gray-500">● Déconnecté</span>
+                            </p>
+                            <p class="text-[9px] text-gray-500 mt-1">Raspberry Pi — IA embarquée</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-4 space-y-3" id="card-api">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] text-gray-500 font-bold uppercase">Agent IA</span>
+                        <button id="btn-api" type="button" class="text-[9px] bg-blue-900/40 px-3 py-1 rounded-md border border-blue-500/30 font-bold uppercase transition">
+                            Connect
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
+                            <i class="fas fa-microchip text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm leading-none">YOLOv8
+                                <span id="status-api" class="text-[9px] font-normal ml-2 text-gray-500">● Déconnecté</span>
+                            </p>
+                            <p class="text-[9px] text-gray-500 mt-1">API locale — IA serveur</p>
+                        </div>
+                    </div>
+                </div>              
+            </div>
+
+            <div class="col-span-5 space-y-4 flex flex-col h-full">
+                <div class="glass-card p-5 flex-1 min-h-[300px] flex flex-col">
+                    <div class="bg-[#11151e] border border-gray-800 rounded-2xl p-5 flex flex-col h-full w-full overflow-hidden flex-1">
+                        <div class="flex items-center justify-between mb-4 flex-shrink-0">
+                            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Statistiques d'Inspection</h3>
+                            <span class="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">Données réelles</span>
+                        </div>
+                        <div class="flex-1 relative w-full min-h-0">
+                            <canvas id="inspectionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                                   
+                <div class="glass-card p-5 shrink-0">
+                    <h3 class="text-[11px] font-bold uppercase text-gray-400 tracking-wider mb-4">Historique des Détections</h3>
+                    <div class="space-y-3" id="detections-container">
+                        {% for d in detections %}
+                        <div class="flex items-center justify-between p-2 bg-[#161b26] rounded-xl border border-white/5 {% if forloop.counter > 2 %}hidden extra-detection{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-8 bg-gray-700 rounded-md overflow-hidden">
+                                    <img src="{{ d.image.url }}" class="w-full h-full object-cover" alt="Detection">
+                                </div>
+                                <div>
+                                    <p class="text-[11px] font-bold">
+                                       {{d.name}}: {{d.serial_number }}
+                                        <span class="text-gray-500 font-normal ml-2">{{ d.created_at|date:"d M Y" }}</span> 
+                                    </p>
+                                    <p class="text-[9px] text-gray-500">
+                                        {{ d.position }} | Conf: {{ d.confidence|floatformat:2 }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div> 
+                        {% endfor %}
+                    </div>
+                    {% if user.is_authenticated %}
+                     {% if detections|length > 2 %}
+<a href="{% url 'detections_list' %}" class="w-full mt-3 py-2 bg-cyan-400 text-black font-extrabold text-[10px] rounded-lg shadow-lg shadow-cyan-500/20 uppercase tracking-tighter block text-center transition-all hover:bg-cyan-300">
+    Voir la liste complète
+</a>
+
+{% endif %} 
+{% else %}
+   {% if detections|length > 2 %}
+<a href="{%  url 'login' %}" class="w-full mt-3 py-2 bg-cyan-400 text-black font-extrabold text-[10px] rounded-lg shadow-lg shadow-cyan-500/20 uppercase tracking-tighter block text-center transition-all hover:bg-cyan-300">
+    Voir la liste complète
+</a>
+
+{% endif %}{% endif %}
+                </div>
+            </div>
+
+            <div class="col-span-4 space-y-5">
+                <div class="glass-card p-4 grid grid-cols-2 gap-2 items-center">
+                    <div class="border-r border-gray-800 px-4">
+                        <p class="text-green-400 text-lg font-bold">85%</p>
+                        <p class="text-[9px] uppercase text-gray-500 font-semibold tracking-wider">Batterie</p>
+                    </div>
+                    <div class="px-4">
+                        <p class="text-white text-lg font-bold">0.5 m/s</p>
+                        <p class="text-[9px] uppercase text-gray-500 font-semibold tracking-wider">Vitesse</p>
+                    </div>   
+                </div>
+                
+ <!-- Card Équipements -->
+ 
+    <div class="glass-card p-5 bg-gradient-to-br from-[#1c2230] to-[#06b6d405]">
+        <p class="text-gray-500 text-[10px] uppercase font-bold tracking-widest">Équipements Immobilisés</p>
+        <div class="flex items-center gap-4 my-2">
+            <h2 id="stat-total" class="text-4xl font-bold">--</h2>
+            <div class="h-1 flex-1 bg-gray-800 rounded-full overflow-hidden">
+                <div id="stat-bar" class="h-full bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.5)] transition-all duration-700" style="width:0%"></div>
+            </div>
+        </div>
+        <p id="stat-percent" class="text-gray-400 text-[10px] font-bold">Chargement...</p>
+        <button type="button"
+                onclick="window.location.href='/detections/'"
+                class="w-full mt-4 py-2 bg-cyan-400 text-black font-extrabold text-[10px] rounded-lg shadow-lg shadow-cyan-500/20 uppercase tracking-tighter">
+            Voir la liste complète
+        </button>
+    </div>
+
+    <!-- Card Alertes -->
+      <!-- MODAL ALERTES -->
+<div id="alerts-modal"
+     class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center">
+
+    <div class="glass-card w-[90%] max-w-md p-5 relative">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-5">
+            <h2 class="text-white font-bold text-sm uppercase tracking-widest">
+                Toutes les alertes
+            </h2>
+
+            <button onclick="closeAlertsModal()"
+                    class="text-gray-400 hover:text-white text-lg">
+                ✕
+            </button>
+        </div>
+
+
+        <!-- Liste complète -->
+        <div id="alerts-modal-list"
+             class="space-y-4 max-h-[400px] overflow-y-auto">
+        </div>
+
+    </div>
+
+</div>
+    <div class="glass-card p-5">
+        <h3 class="text-[11px] font-bold text-gray-400 mb-4 uppercase tracking-widest">Alertes Système</h3>
+
+        <!-- Zone fixe : affiche max 2 alertes -->
+        <div id="alerts-preview" class="space-y-3"></div>
+
+        <!-- Zone déroulante cachée : affiche le reste -->
+        <div id="alerts-expanded"
+             class="overflow-hidden transition-all duration-500 ease-in-out"
+             style="max-height: 0px; opacity: 0;">
+            <div id="alerts-extra" class="space-y-3 mt-3 pt-3 border-t border-gray-800"></div>
+        </div>
+
+        <!-- Bouton Voir plus / Voir moins -->
+        <button id="btn-voir-plus"
+                type="button"
+                onclick="openAlertsModal()"
+
+                class="w-full mt-4 py-2 border border-gray-800 text-gray-500 text-[10px] font-bold rounded uppercase hover:bg-gray-800 hover:text-white transition hidden">
+            Voir plus
+        </button>
+    </div>
+           
+</div>
+    </main>
+
+    <script>
+        // Variables globales Chart.js
+        let inspectionChart = null;
+        const labelsNiveaux = ['Critique 🚨', 'Faible ⚠️', 'Moyen 📊', 'Bon  ✨', 'Excellent 🛡️'];
+
+        document.addEventListener("DOMContentLoaded", function() {
+            // 1. Initialisation du bouton Afficher plus
+            const btnMore = document.getElementById("show-more-btn");
+            if (btnMore) {
+                btnMore.addEventListener("click", function() {
+                    document.querySelectorAll(".extra-detection").forEach(el => el.classList.remove("hidden"));
+                    btnMore.style.display = "none";
+                });
+            }
+
+            // 2. Initialisation du Graphique d'Inspection Chart.js
+            const ctx = document.getElementById('inspectionChart').getContext('2d');
+            const baseLabels = {{ chart_labels|safe|default:"[]" }};
+            const baseData = {{ chart_data|safe|default:"[]" }};
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+            gradient.addColorStop(0, 'rgba(6, 182, 212, 0.3)');  
+            gradient.addColorStop(1, 'rgba(6, 182, 212, 0.0)');  
+
+            inspectionChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: baseLabels,
+                    datasets: [{
+                        label: 'Qualité d\'analyse',
+                        data: baseData,
+                        borderColor: '#06b6d4',      
+                        borderWidth: 3,
+                        pointBackgroundColor: '#06b6d4',
+                        pointHoverRadius: 6,
+                        fill: true,
+                        backgroundColor: gradient,   
+                        tension: 0.4                 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#161b26',
+                            borderColor: '#1e2937',
+                            callbacks: {
+                                label: function(context) {
+                                    return ' Statut: ' + labelsNiveaux[context.raw];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                            ticks: { color: '#64748b', font: { size: 10, family: 'Mono' } }
+                        },
+                        y: {
+                            min: 0,
+                            max: 4,
+                            grid: { color: 'rgba(255, 255, 255, 0.02)' },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 10 },
+                                stepSize: 1,
+                                callback: function(value) { return labelsNiveaux[value]; }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Lancement initial de la configuration des boutons
+            initDashboard();
+        });
+
+        // 3. Fonction de mise à jour asynchrone du graphique
+        function updateChart() {
+            if (!inspectionChart) return;
+            console.log("📊 Actualisation automatique des données graphiques...");
+            // Tu pourras implémenter un fetch ici plus tard si nécessaire pour rafraîchir en temps réel
+            inspectionChart.update();
+        }
+
+        // Boucle d'actualisation de la télémétrie toutes les 10 secondes
+        setInterval(updateChart, 10000);
+
+        // 4. Gestionnaire Thème Clair / Sombre
+        function toggleTheme() {
+            const body = document.body;
+            const isLight = body.classList.toggle('light-mode');
+            document.getElementById('theme-icon').className = isLight ? 'fas fa-moon' : 'fas fa-sun';
+            document.getElementById('theme-label').textContent = isLight ? 'Mode Sombre' : 'Mode Clair';
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        }
+
+        // Restauration automatique du thème sauvegardé
+        (function() {
+            if (localStorage.getItem('theme') === 'light') {
+                document.addEventListener("DOMContentLoaded", function() {
+                    document.body.classList.add('light-mode');
+                    document.getElementById('theme-icon').className = 'fas fa-moon';
+                    document.getElementById('theme-label').textContent = 'Mode Sombre';
+                });
+            }
+        })();
+
+        // ===============================================================
+        // CONTROLLER LIVE STREAMING (WEBSOCKETS SÉCURISÉES)
+        // ===============================================================
+        let activeSource = null; 
+        let wsRPI = null;        
+        let wsAPI = null;        
+        let imgEl = null;        
+
+        const DJANGO_API = window.location.origin; 
+
+      function initDashboard() {
+    console.log("🚀 Initialisation du module d'écoute WebSockets...");
+    imgEl = document.getElementById("video-stream");
+
+    const btnRpi = document.getElementById("btn-rpi");
+    const btnApi = document.getElementById("btn-api");
+
+    if (btnRpi) btnRpi.addEventListener("click", connectRPI);
+    if (btnApi) btnApi.addEventListener("click", connectAPI);
+
+    // ← Empêche la fermeture des sockets lors d'un changement de page partiel (SPA)
+    window.addEventListener("beforeunload", () => {
+        // Ne rien faire → les sockets restent ouvertes
+    });
+}
+    async function connectRPI(e) {
+    if (e) e.preventDefault();
+    if (activeSource === "rpi"){         sessionStorage.removeItem("activeStreamMode");return setMode(null);}
+    setBtn("api", "disconnected"); // ← déconnecte l'autre bouton visuellement
+    return setMode("rpi");
+}
+
+async function connectAPI(e) {
+    if (e) e.preventDefault();
+    if (activeSource === "api") 
+    { sessionStorage.removeItem("activeStreamMode");
+        return setMode(null);}
+    setBtn("rpi", "disconnected"); // ← déconnecte l'autre bouton visuellement
+    return setMode("api");
+}
+        async function setMode(mode) {
+            console.log("🔄 Demande de changement de flux vers :", mode);
+            
+            if (!mode) {
+                disconnectAll();
+                setBtn("rpi", "disconnected");
+                setBtn("api", "disconnected");
+                return;
+            }
+
+            setBtn(mode, "connecting");
+
+            try {
+                disconnectAll();
+
+                const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+                const wsPath = mode === "rpi"
+                    ? `${wsProtocol}${window.location.host}/ws/video_rpi/`
+                    : `${wsProtocol}${window.location.host}/ws/video/`;
+
+                console.log("📡 Ouverture du tunnel WebSocket :", wsPath);
+                const ws = new WebSocket(wsPath);
+
+                if (mode === "rpi") wsRPI = ws;
+                else wsAPI = ws;
+
+                ws.onopen = () => {
+                    console.log(`🎯 Connecté au flux live [${mode}] !`);
+                    activeSource = mode;
+                    sessionStorage.setItem("activeStreamMode", mode);
+                    setBtn(mode, "connected"); // Passe le bouton au vert
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.image && imgEl) {
+                            imgEl.src = "data:image/jpeg;base64," + data.image;
+                        }
+                    } catch (err) {
+                        console.error("❌ Problème de décodage frame:", err);
+                    }
+                };
+
+                ws.onerror = (err) => {
+                    console.error("❌ Panne réseau WebSocket:", err);
+                    setBtn(mode, "error");
+                };
+
+                ws.onclose = () => {
+                    console.log(`🔌 Tunnel [${mode}] fermé.`);
+                    if (activeSource === mode) {
+                        activeSource = null;
+                        setBtn(mode, "disconnected");
+                    }
+                };
+
+            } catch (wsErr) {
+                console.error("❌ Échec d'allocation WebSocket:", wsErr);
+                setBtn(mode, "error");
+                return;
+            }
+
+            // Envoi de l'ordre à l'API Django sans bloquer l'interface
+            try {
+                fetch(`${DJANGO_API}/api/set-mode/`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ mode })
+                })
+                .then(res => {
+                    if (!res.ok) console.warn("⚠️ Signal envoyé mais Django renvoie une anomalie.");
+                    else console.log("✅ Choix enregistré côté Django.");
+                })
+                .catch(err => console.warn("⚠️ Endpoint Django inaccessible, fonctionnement autonome sur WebSocket.", err));
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function disconnectAll() {
+            console.log("🧹 Nettoyage des sockets actives.");
+            if (wsRPI) { wsRPI.close(); wsRPI = null; }
+            if (wsAPI) { wsAPI.close(); wsAPI = null; }
+            activeSource = null;
+        }
+
+        function setBtn(mode, status) {
+            const btn = document.getElementById(mode === "rpi" ? "btn-rpi" : "btn-api");
+            const statusEl = document.getElementById(mode === "rpi" ? "status-rpi" : "status-api");
+
+            if (!btn || !statusEl) return;
+
+            if (status === "connecting") {
+                btn.innerText = "Connecting...";
+                statusEl.innerText = "● Connexion...";
+                statusEl.className = "text-[9px] font-normal ml-2 text-yellow-500 animate-pulse";
+            }
+            if (status === "connected") {
+                btn.innerText = "Disconnect";
+                statusEl.innerText = "● Connecté";
+                statusEl.className = "text-[9px] font-normal ml-2 text-green-500 font-bold";
+            }
+            if (status === "disconnected") {
+                btn.innerText = "Connect";
+                statusEl.innerText = "● Déconnecté";
+                statusEl.className = "text-[9px] font-normal ml-2 text-gray-500";
+            }
+            if (status === "error") {
+                btn.innerText = "Retry";
+                statusEl.innerText = "● Erreur";
+                statusEl.className = "text-[9px] font-normal ml-2 text-red-500 font-bold";
+            }
+
+
+        }
+        
+        function handleButtonClick(page) {
+            console.log("Redirection demandée vers :", page);
+            // Tu peux y rajouter un window.location.href au besoin
+        }
+        // Au chargement de home, restaure l'état du bouton
+document.addEventListener("DOMContentLoaded", () => {
+    const saved = sessionStorage.getItem("activeStreamMode");
+    if (saved) {
+        setBtn(saved, "connected");
+        // Reconnecte le WS pour l'affichage
+        setMode(saved);
+    }
+});
+let _allAlerts = [];
+let _expanded = false;
+
+// ─── RENDER ALERTE (une ligne) ────────────────────────────────
+function renderAlert(alert) {
+    const icons = {
+        warning: `<div class="w-7 h-7 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-500 text-[10px] font-bold shrink-0">!</div>`,
+        error:   `<div class="w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-500 text-[10px] shrink-0"><i class="fas fa-exclamation-triangle"></i></div>`,
+        info:    `<div class="w-7 h-7 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-[10px] shrink-0"><i class="fas fa-info"></i></div>`,
+    };
+    const titleColors = {
+        warning: "text-orange-400",
+        error:   "text-red-400",
+        info:    "text-cyan-400",
+    };
+    return `
+        <div class="flex gap-3">
+            ${icons[alert.type] || icons.info}
+            <div class="flex-1 min-w-0">
+                <div class="flex justify-between gap-2">
+                    <p class="text-[11px] font-bold truncate ${titleColors[alert.type] || ''}">${alert.title}</p>
+                    <span class="text-[9px] text-gray-500 shrink-0">${alert.time}</span>
+                </div>
+                <p class="text-[9px] text-gray-500 mt-0.5 truncate">${alert.message}</p>
+            </div>
+        </div>`;
+}
+
+// ─── TOGGLE VOIR PLUS / MOINS ─────────────────────────────────
+function toggleAlerts() {
+    const expanded = document.getElementById("alerts-expanded");
+    const btn = document.getElementById("btn-voir-plus");
+    _expanded = !_expanded;
+
+    if (_expanded) {
+        expanded.style.maxHeight = expanded.scrollHeight + "px";
+        expanded.style.opacity = "1";
+        btn.innerText = "Voir moins ▲";
+    } else {
+        expanded.style.maxHeight = "0px";
+        expanded.style.opacity = "0";
+        btn.innerText = "Voir plus ▼";
+    }
+}
+
+// ─── LOAD ALERTES ─────────────────────────────────────────────
+async function loadAlerts() {
+    try {
+        const res = await fetch("/api/alerts/");
+        const data = await res.json();
+        _allAlerts = data.alerts || [];
+
+        const preview = document.getElementById("alerts-preview");
+        const extra   = document.getElementById("alerts-extra");
+        const btn     = document.getElementById("btn-voir-plus");
+
+        // 2 premières alertes toujours visibles
+        const first = _allAlerts.slice(0, 2);
+        const rest  = _allAlerts.slice(2);
+
+        preview.innerHTML = first.map(renderAlert).join("") ||
+            `<p class="text-green-400 text-[10px]">✅ Aucune alerte active</p>`;
+
+        if (rest.length > 0) {
+            extra.innerHTML = rest.map(renderAlert).join("");
+            btn.classList.remove("hidden");
+            btn.innerText = "Voir plus ▼";
+            // Reset si refresh
+            if (_expanded) {
+                const expanded = document.getElementById("alerts-expanded");
+                expanded.style.maxHeight = expanded.scrollHeight + "px";
+            }
+        } else {
+            btn.classList.add("hidden");
+        }
+
+    } catch(e) {
+        console.error("Erreur alertes:", e);
+    }
+}
+
+// ─── LOAD STATS ───────────────────────────────────────────────
+async function loadStats() {
+    try {
+        const res = await fetch("/api/stats/");
+        const data = await res.json();
+
+        document.getElementById("stat-total").innerText = data.total;
+
+        const pct = data.total > 0 ? Math.min((data.this_week / data.total) * 100, 100) : 0;
+        document.getElementById("stat-bar").style.width = pct + "%";
+
+        const p = document.getElementById("stat-percent");
+        if (data.percent > 0) {
+            p.className = "text-green-400 text-[10px] font-bold";
+            p.innerText = `+${data.percent}% cette semaine`;
+        } else if (data.percent < 0) {
+            p.className = "text-red-400 text-[10px] font-bold";
+            p.innerText = `${data.percent}% cette semaine`;
+        } else {
+            p.className = "text-gray-500 text-[10px] font-bold";
+            p.innerText = "Stable cette semaine";
+        }
+
+        // Batterie RPi si dispo
+        if (data.battery !== undefined) {
+            const b = document.getElementById("stat-battery");
+            if (b) {
+                b.innerText = data.battery + "%";
+                b.className = data.battery < 30
+                    ? "text-red-400 text-lg font-bold"
+                    : "text-green-400 text-lg font-bold";
+            }
+        }
+    } catch(e) {
+        console.error("Erreur stats:", e);
+    }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+    loadStats();
+    loadAlerts();
+    setInterval(loadStats,  30000);
+    setInterval(loadAlerts, 30000);
+});   
+// ─── OUVRIR MODAL ALERTES ─────────────────────────────
+function openAlertsModal(){
+
+    const modal = document.getElementById("alerts-modal");
+    const list  = document.getElementById("alerts-modal-list");
+
+    list.innerHTML = _allAlerts.map(renderAlert).join("") ||
+        `<p class="text-green-400 text-xs">
+            ✅ Aucune alerte active
+        </p>`;
+
+    modal.classList.remove("hidden");
+}
+
+
+// ─── FERMER MODAL ─────────────────────────────────────
+function closeAlertsModal(){
+
+    const modal = document.getElementById("alerts-modal");
+
+    modal.classList.add("hidden");
+}
+
+
+// fermer en cliquant dehors
+document.addEventListener("click", (e)=>{
+
+    const modal = document.getElementById("alerts-modal");
+
+    if(e.target === modal){
+        closeAlertsModal();
+    }
+
+});
+</script>
+</body>
+</html>

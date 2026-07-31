@@ -1,0 +1,25 @@
+# Frontend dependencies
+interface_robot/node_modules/
+interface_robot/media/
+# Environnement Python
+env/
+venv/
+.venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Django
+db.sqlite3
+*.log
+
+# Fichier exécutable
+ngrok.exe
+
+# Variables sensibles
+.env
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion - Robot System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-[#0b0e14] flex items-center justify-center min-h-screen text-gray-200">
+
+    <div class="w-full max-w-md bg-[#11141d] border border-gray-800 rounded-xl p-8 shadow-2xl">
+        
+        <div class="text-center mb-6">
+            <h2 class="text-2xl font-bold text-cyan-400">Connexion</h2>
+            <p class="text-gray-500 text-sm mt-2">Accès au tableau de bord robotique</p>
+        </div>
+
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-red-500/20 text-red-400 text-sm p-2 rounded mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="mb-4">
+                <label class="text-sm text-gray-400">Nom d'utilisateur</label>
+                <input type="text" name="username" required
+                    class="w-full mt-1 px-4 py-2 bg-[#1c2230] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500">
+            </div>
+
+            <div class="mb-6">
+                <label class="text-sm text-gray-400">Mot de passe</label>
+                <input type="password" name="password" required
+                    class="w-full mt-1 px-4 py-2 bg-[#1c2230] border border-gray-700 rounded-lg focus:outline-none focus:border-cyan-500">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-cyan-500 hover:bg-cyan-400 text-black font-bold py-2 rounded-lg transition">
+                Se connecter
+            </button>
+        </form>
+
+        
+    </div>
+
+</body>
+</html>
